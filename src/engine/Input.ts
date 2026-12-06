@@ -53,11 +53,13 @@ export class Input {
     window.addEventListener('blur', () => { this.clearAll(); this.onBlur?.(); });
   }
 
-  requestLock(): void {
+  /** Resolves false if the browser refused (e.g. the ~1 s cooldown after Esc). */
+  requestLock(): Promise<boolean> {
     try {
       const r = this.canvas.requestPointerLock() as unknown;
-      if (r && typeof (r as Promise<void>).catch === 'function') (r as Promise<void>).catch(() => { /* cooldown after Esc */ });
-    } catch { /* ignore */ }
+      if (r && typeof (r as Promise<void>).then === 'function') return (r as Promise<void>).then(() => true, () => false);
+    } catch { return Promise.resolve(false); }
+    return Promise.resolve(true);
   }
 
   exitLock(): void {

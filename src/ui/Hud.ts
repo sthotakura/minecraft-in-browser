@@ -52,6 +52,7 @@ export class Hud {
   private water: HTMLDivElement;
   private saving: HTMLDivElement;
   private fps: HTMLDivElement;
+  private hint: HTMLDivElement;
   private last = { inv: -1, sel: -1, health: -1, hunger: -1, air: -1, mode: '' };
   private toastTimer = 0;
   private flashTime = 10;
@@ -74,6 +75,13 @@ export class Hud {
     for (let i = 0; i < 9; i++) this.hotbarSlots.push(el('div', 'slot', undefined, hotbar));
     this.saving = el('div', 'hud-saving', 'Saving…', this.root);
     this.fps = el('div', 'hud-fps', '', this.root);
+    this.hint = el('div', 'hud-hint', '', this.root);
+  }
+
+  setHint(text: string | null): void {
+    const t = text ?? '';
+    if (this.hint.textContent !== t) this.hint.textContent = t;
+    this.hint.style.display = text ? '' : 'none';
   }
 
   set visible(v: boolean) { this.root.style.display = v ? '' : 'none'; }

@@ -15,3 +15,7 @@ Deviations from and decisions not covered by PLAN.md, with reasons.
 - **Discrete input** (clicks, key toggles, double-taps, wheel) is handled once per rendered frame in `PlayerController.preFrame`, not in the fixed step. One-shot events would otherwise be lost on frames that run 0 fixed steps (high refresh rate) or applied several times.
 - **Sneaking** shrinks the player AABB to `PLAYER_SNEAK_HEIGHT` (1.5). Standing back up only happens when there's headroom.
 - **Water exit boost** (`vel.y = 6` when in water, against a wall, holding Space) has a 0.5 s cooldown.
+- **`window.game`** is set to `null` on startup. Without that, `window.game` resolves to the `<canvas id="game">` element (named-element global) before a world is open.
+- **After loading** a world, the pointer isn't locked yet (locking needs a user gesture), so the HUD shows "Click to play" until the canvas is clicked.
+- **Pause menu** "Back to Game" closes only once pointer lock actually succeeds. If the browser refuses (the cooldown after Esc), the menu stays open.
+- **Saves are serialised** through a promise chain, so overlapping autosave/pause/quit saves never interleave.

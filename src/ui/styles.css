@@ -28,6 +28,7 @@
 .hud-flash { position: absolute; inset: 0; background: #c00; opacity: 0; }
 .hud-water { position: absolute; inset: 0; background: rgba(20, 60, 160, 0.35); opacity: 0; }
 .hud-saving { position: absolute; right: 12px; bottom: 12px; font-size: 13px; color: #fff; text-shadow: 1px 1px 0 #000; opacity: 0; transition: opacity 0.4s; }
+.hud-hint { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); font-size: 18px; font-weight: bold; color: #fff; text-shadow: 2px 2px 0 #000; background: rgba(0,0,0,0.35); padding: 6px 14px; }
 .hud-fps { position: absolute; right: 8px; top: 6px; font-size: 13px; color: #fff; text-shadow: 1px 1px 0 #000; }
 
 /* ---------- debug ---------- */

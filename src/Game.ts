@@ -1,4 +1,4 @@
-import { DAY_LENGTH_SECONDS } from './config';
+import { AUTOSAVE_SECONDS, DAY_LENGTH_SECONDS } from './config';
 import type { Renderer } from './engine/Renderer';
 import type { Input } from './engine/Input';
 import { Loop } from './engine/Loop';
@@ -20,7 +20,7 @@ export const CREATIVE_HOTBAR = [B.STONE, B.DIRT, B.PLANKS, B.LOG, B.GLASS, B.SAN
 export interface GameCallbacks {
   onReady?(): void;
   onProgress?(fraction: number): void;
-  onPauseRequest?(): void;
+  onAutosave?(): void;
 }
 
 export class Game {
@@ -36,6 +36,7 @@ export class Game {
   paused = false;
   loading = true;
   underWater = false;
+  private autosaveTimer = 0;
   private fovCurrent: number;
   private bob = 0;
 
@@ -93,6 +94,13 @@ export class Game {
 
   private tick(): void {
     this.timeOfDay = (this.timeOfDay + 0.05 / DAY_LENGTH_SECONDS) % 1;
+    this.autosaveTimer += 0.05;
+    if (this.autosaveTimer >= AUTOSAVE_SECONDS) { this.autosaveTimer = 0; this.cb.onAutosave?.(); }
+  }
+
+  /** The world meta with current time and player state, ready to save. */
+  buildMeta(): WorldMeta {
+    return { ...this.meta, lastPlayed: Date.now(), timeOfDay: this.timeOfDay, player: this.player.serialize() };
   }
 
   private frame(dt: number): void {
@@ -103,6 +111,7 @@ export class Game {
       this.cb.onProgress?.(ok / total);
       if (ok === total) { this.loading = false; this.cb.onReady?.(); }
     } else {
+      this.world.renderDistance = this.settings.renderDistance;
       this.world.stream(p.pos[0], p.pos[2]);
     }
     this.updateCamera(dt);
@@ -115,6 +124,7 @@ export class Game {
     else this.chunkRenderer.setUniforms(this.sky.daylight, fog, R * 16 * 0.55, R * 16 * 0.95);
     this.selection.update(this.controller.target, this.controller.breakProgress);
     this.hud.update(p, dt, this.underWater);
+    this.hud.setHint(!this.input.locked && !this.paused && !this.loading && !this.uiOpen() && !this.player.dead ? 'Click to play' : null);
     this.hud.setFps(this.settings.showFps ? `${Math.round(this.loop.fps)} FPS` : null);
     this.renderer.render();
     this.input.endFrame();
