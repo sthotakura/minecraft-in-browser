@@ -385,12 +385,18 @@ export function getAtlasTexture(): THREE.CanvasTexture {
   return t;
 }
 
-/** Average colour of a tile (for particles). */
+let atlasPixels: Uint8ClampedArray | null = null;
+
+/** Average colour of a tile (for particles). Reads the atlas pixels once. */
 export function tileAverageColor(name: string): RGB {
-  const canvas = getAtlasCanvas();
+  if (!atlasPixels) atlasPixels = getAtlasCanvas().getContext('2d')!.getImageData(0, 0, 256, 256).data;
+  const d = atlasPixels;
   const i = tileIndex(name);
-  const d = canvas.getContext('2d')!.getImageData((i & 15) * 16, (i >> 4) * 16, 16, 16).data;
+  const x0 = (i & 15) * 16, y0 = (i >> 4) * 16;
   let r = 0, g = 0, b = 0, n = 0;
-  for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 128) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; }
+  for (let y = y0; y < y0 + 16; y++) for (let x = x0; x < x0 + 16; x++) {
+    const k = (y * 256 + x) * 4;
+    if (d[k + 3] > 128) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; }
+  }
   return n ? [r / n, g / n, b / n] : [128, 128, 128];
 }

@@ -6,6 +6,7 @@ import { loadSettings, saveSettings } from './settings';
 import { Menus } from './ui/Menus';
 import { SaveManager } from './save/SaveManager';
 import type { WorldMeta } from './save/types';
+import { sound } from './audio/Sound';
 
 class App {
   readonly canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -22,6 +23,9 @@ class App {
 
   constructor() {
     this.input.onLockChange = (locked) => this.onLockChange(locked);
+    const unlockAudio = () => sound.unlock();
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
     this.canvas.addEventListener('click', () => {
       const g = this.game;
       if (g && !g.loading && !this.menus.current && !g.uiOpen() && !g.player.dead && !this.input.locked) this.input.requestLock();

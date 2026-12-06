@@ -17,6 +17,10 @@ import { B } from './world/ids';
 import { BLOCKS, BlockDef } from './world/blocks';
 import { ITEMS, Slot, attackDamage } from './world/items';
 import type { Mob } from './entities/Mob';
+import { sound } from './audio/Sound';
+import { Particles } from './render/Particles';
+import { tileAverageColor } from './render/textures';
+import { DebugOverlay } from './ui/DebugOverlay';
 import { EntityManager } from './entities/EntityManager';
 import { breakTime, canHarvest } from './gameplay/mining';
 import { SurvivalTimers, applyDamage, eatFood, tickSurvival } from './gameplay/survival';
@@ -44,6 +48,9 @@ export class Game {
   readonly hud: Hud;
   readonly entities: EntityManager;
   readonly screen: InventoryScreen;
+  readonly particles: Particles;
+  readonly debug: DebugOverlay;
+  private lastStep = 0;
   timeOfDay: number;
   paused = false;
   loading = true;
@@ -75,6 +82,8 @@ export class Game {
     this.entities = new EntityManager(this);
     this.hud = new Hud(uiRoot);
     this.screen = new InventoryScreen(this, uiRoot);
+    this.particles = new Particles(renderer.scene);
+    this.debug = new DebugOverlay(uiRoot);
     this.fovCurrent = settings.fov;
     input.onKeyDown = (e) => this.onKey(e);
     this.loop = new Loop({
@@ -102,6 +111,8 @@ export class Game {
     } else if (e.code === 'F1') {
       this.hudVisible = !this.hudVisible;
       this.hud.visible = this.hudVisible;
+    } else if (e.code === 'F3') {
+      this.debug.toggle();
     }
   }
 
@@ -149,7 +160,7 @@ export class Game {
     return true;
   }
 
-  onMobHurt(_m: Mob): void { /* sound (polish) */ }
+  onMobHurt(_m: Mob): void { sound.mobHurt(); }
 
   heldTool(): { type: BlockDef['tool']; tier: number } | null {
     const s = this.player.heldSlot();
@@ -253,21 +264,42 @@ export class Game {
     this.survival = new SurvivalTimers();
   }
 
-  // ---------------- sound/feedback hooks (filled in by polish) ----------------
-  onBlockBroken(_x: number, _y: number, _z: number, _id: number): void { /* */ }
-  onBlockPlaced(_x: number, _y: number, _z: number, _id: number): void { /* */ }
-  onLand(_fall: number): void { /* */ }
-  onPickup(): void { /* */ }
-  onCraft(): void { /* */ }
-  onEat(): void { /* */ }
-  onHurt(): void { /* */ }
-  onToolBroken(): void { /* */ }
+  // ---------------- sound / feedback ----------------
+  private colorCache = new Map<number, [number, number, number]>();
+
+  onBlockBroken(x: number, y: number, z: number, id: number): void {
+    const b = BLOCKS[id];
+    if (!b || b.render === 'none') return;
+    sound.break(id);
+    let c = this.colorCache.get(id);
+    if (!c) { c = tileAverageColor(b.tex.side); this.colorCache.set(id, c); }
+    const l = this.world.getLight(x, y, z);
+    const br = Math.max(0.25, Math.max((l >> 4) / 15 * this.sky.daylight, (l & 15) / 15));
+    this.particles.burst(x, y, z, c, br);
+  }
+  onBlockPlaced(_x: number, _y: number, _z: number, id: number): void { sound.place(id); }
+  onLand(fall: number): void { if (fall > 1.2) sound.step(this.blockUnderFeet()); }
+  onPickup(): void { sound.pickup(); }
+  onCraft(): void { sound.click(); }
+  onEat(): void { sound.eat(); }
+  onHurt(): void { sound.hurt(); }
+  onToolBroken(): void { sound.break(B.GLASS); }
+
+  private blockUnderFeet(): number {
+    const p = this.player.pos;
+    return this.world.getBlock(Math.floor(p[0]), Math.floor(p[1] - 0.1), Math.floor(p[2]));
+  }
 
   // ---------------- loop ----------------
   private fixedUpdate(dt: number): void {
     if (this.attackCooldown > 0) this.attackCooldown -= dt;
     this.controller.fixedUpdate(dt);
     this.entities.fixedUpdate(dt);
+    const p = this.player;
+    if (p.walkDist - this.lastStep >= 0.45 * (p.sprinting ? 1.3 : 1)) {
+      this.lastStep = p.walkDist;
+      if (p.body.onGround && !p.flying) sound.step(this.blockUnderFeet());
+    }
   }
 
   private tick(): void {
@@ -318,12 +350,15 @@ export class Game {
     if (this.underWater) this.chunkRenderer.setUniforms(this.sky.daylight, fog, 2, 24);
     else this.chunkRenderer.setUniforms(this.sky.daylight, fog, R * 16 * 0.55, R * 16 * 0.95);
     this.entities.render(dt);
+    this.particles.update(dt);
+    sound.volume = this.settings.volume;
     this.selection.update(this.uiOpen() ? null : this.controller.target, this.controller.breakProgress);
     this.hud.update(p, dt, this.underWater);
     this.hud.setHint(!this.input.locked && !this.paused && !this.loading && !this.uiOpen() && !p.dead ? 'Click to play' : null);
     this.hud.setFps(this.settings.showFps ? `${Math.round(this.loop.fps)} FPS` : null);
     if (this.screen.isOpen) this.screen.refresh();
     this.renderer.render();
+    this.debug.update(this, dt);
     this.input.endFrame();
   }
 
@@ -342,6 +377,8 @@ export class Game {
     this.loop.stop();
     if (this.input.onKeyDown) this.input.onKeyDown = null;
     this.screen.dispose();
+    this.debug.dispose();
+    this.particles.dispose();
     this.entities.dispose();
     this.world.dispose();
     this.chunkRenderer.dispose();

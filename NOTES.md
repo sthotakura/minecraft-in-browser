@@ -34,3 +34,8 @@ Deviations from and decisions not covered by PLAN.md, with reasons.
 - **Lurker spawn cell** must be air with 2 more air cells above it (3 tall, as written) and a solid floor.
 - **Mob knockback** temporarily overrides AI steering (for 0.15 s) so the hit is visible. Mobs float upward in water. They jump when blocked while walking on the ground.
 - **Attacking:** clicking a mob during the 0.4 s attack cooldown is swallowed, so it doesn't break the block behind the mob.
+- **Audio** uses a module singleton (`audio/Sound.ts`). The `AudioContext` is created on the first pointerdown/keydown. Master volume is the Settings "Volume" slider (default 50%).
+- **Particles** are a single `InstancedMesh` of 256 tiny cubes, tinted with the broken block's average tile colour and the local light.
+- **Performance check** (headless Chromium, SwiftShader, R=6, sprint-flying in circles for 30 s): `world.stream` median 0.1 ms, p95 4.3 ms, max 9 ms per frame. `renderer.info.memory.geometries` stayed between 266 and 343 and didn't grow.
+- **Bundle size warning** from Vite (more than 500 kB, almost all of it three.js) is left alone, because `vite.config.ts` is meant to match the plan exactly.
+- **Not done** (optional stretch goals): falling sand, flowing water, saplings, chests, Web Worker generation, smooth lighting, clouds, greedy meshing.
