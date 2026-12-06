@@ -19,7 +19,7 @@ import { ITEMS, Slot } from './world/items';
 import { EntityManager } from './entities/EntityManager';
 import { breakTime, canHarvest } from './gameplay/mining';
 import { SurvivalTimers, applyDamage, eatFood, tickSurvival } from './gameplay/survival';
-import type { FurnaceState } from './gameplay/smelting';
+import { FurnaceState, newFurnace, tickFurnace } from './gameplay/smelting';
 
 export const CREATIVE_HOTBAR = [B.STONE, B.DIRT, B.PLANKS, B.LOG, B.GLASS, B.SAND, B.COBBLESTONE, B.TORCH, B.LAMP];
 
@@ -176,6 +176,11 @@ export class Game {
 
   openBlockUI(x: number, y: number, z: number, id: number): boolean {
     if (id === B.CRAFTING_TABLE) { this.openScreen('table'); return true; }
+    if (id === B.FURNACE) {
+      if (!this.world.getBlockEntity(x, y, z)) this.world.setBlockEntity(x, y, z, newFurnace(5));
+      this.openScreen('furnace', [x, y, z]);
+      return true;
+    }
     return false;
   }
 
@@ -249,6 +254,7 @@ export class Game {
     tickSurvival(p, this.survival, p.pos[1], (n, kind) => this.damagePlayer(n, kind));
     if (!p.creative && !p.dead && this.touchingCactus()) this.damagePlayer(1, 'cactus');
     this.entities.tick();
+    this.world.tickBlockEntities((be) => tickFurnace(be));
     this.autosaveTimer += 0.05;
     if (this.autosaveTimer >= AUTOSAVE_SECONDS) { this.autosaveTimer = 0; this.cb.onAutosave?.(); }
   }

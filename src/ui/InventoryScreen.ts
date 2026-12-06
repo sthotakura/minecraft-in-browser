@@ -2,6 +2,7 @@ import type { Game } from '../Game';
 import { makeStack } from '../gameplay/Inventory';
 import { matchRecipe } from '../gameplay/crafting';
 import { RECIPES } from '../gameplay/recipes';
+import { COOK_TIME, FurnaceState, fuelValue } from '../gameplay/smelting';
 import { ITEMS, Slot, allItemIds, maxStackOf } from '../world/items';
 import { el } from './dom';
 import { renderSlot } from './Hud';
@@ -112,9 +113,46 @@ export class InventoryScreen {
     el('div', 'inv-gap', undefined, panel);
   }
 
-  /** Furnace layout; filled in by the furnace milestone. */
-  protected buildFurnace(panel: HTMLElement): void {
+  private furnace(): FurnaceState | undefined {
+    const p = this.furnacePos;
+    return p ? this.game.world.getBlockEntity(p[0], p[1], p[2]) : undefined;
+  }
+
+  private furnaceRef(key: 'input' | 'fuel' | 'output'): Omit<SlotRef, 'el'> {
+    return {
+      get: () => this.furnace()?.[key] ?? null,
+      set: (s) => {
+        const f = this.furnace();
+        if (!f) return;
+        f[key] = s && s.count > 0 ? s : null;
+        const p = this.furnacePos!;
+        this.game.world.markUnsaved(p[0], p[2]);
+      },
+      kind: key === 'output' ? 'output' : 'normal',
+      group: 'furnace',
+      accepts: key === 'fuel' ? (id) => fuelValue(id) > 0 : key === 'output' ? () => false : undefined,
+    };
+  }
+
+  private buildFurnace(panel: HTMLElement): void {
     el('div', 'inv-title', 'Furnace', panel);
+    const row = el('div', 'inv-row', undefined, panel);
+    row.style.justifyContent = 'center';
+    const col = el('div', 'furnace-col', undefined, row);
+    this.addRef(col, this.furnaceRef('input'));
+    const flame = el('div', 'flame', undefined, col);
+    const flameFill = el('div', 'flame-fill', undefined, flame);
+    this.addRef(col, this.furnaceRef('fuel'));
+    const arrow = el('div', 'progress-arrow', undefined, row);
+    const arrowFill = el('div', 'progress-fill', undefined, arrow);
+    this.outputRef = this.addRef(row, this.furnaceRef('output'));
+    this.onRefresh = () => {
+      const f = this.furnace();
+      if (!f) { this.close(false); return; }
+      const fl = f.burnTotal > 0 ? f.burnLeft / f.burnTotal : 0;
+      flameFill.style.height = `${Math.round(fl * 100)}%`;
+      arrowFill.style.width = `${Math.round((f.cook / COOK_TIME) * 100)}%`;
+    };
   }
 
   private invSlot(parent: HTMLElement, i: number, group: 'hotbar' | 'main'): void {
@@ -240,9 +278,22 @@ export class InventoryScreen {
     return left ? { ...s, count: left } : null;
   }
 
-  protected takeFurnaceOutput(_ref: SlotRef, _shift: boolean): void { /* furnace milestone */ }
-
-  setRefreshHook(fn: (() => void) | null): void { this.onRefresh = fn; }
+  private takeFurnaceOutput(ref: SlotRef, shift: boolean): void {
+    const s = ref.get();
+    if (!s) return;
+    const inv = this.inv;
+    if (shift) {
+      const left = inv.add(s.id, s.count);
+      ref.set(left > 0 ? { ...s, count: left } : null);
+      return;
+    }
+    const c = inv.cursor;
+    if (!c) { inv.cursor = { ...s }; ref.set(null); return; }
+    if (c.id !== s.id) return;
+    const n = Math.min(maxStackOf(c.id) - c.count, s.count);
+    c.count += n;
+    ref.set(s.count - n > 0 ? { ...s, count: s.count - n } : null);
+  }
 
   /** Re-render slot contents (cheap: each slot caches its last key). */
   refresh(): void {

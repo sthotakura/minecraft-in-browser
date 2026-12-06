@@ -28,3 +28,5 @@ Deviations from and decisions not covered by PLAN.md, with reasons.
 - **Creative inventory** shows the palette plus the hotbar (as specified). Clicking the palette while holding a stack deletes the held stack. Right-click takes 1, Shift+click sends a full stack to the inventory.
 - **Dropped items** from Q, a closed screen's overflow, or death have a longer pickup delay (1.5–2 s) so they don't bounce straight back into the inventory.
 - **Saving while dead** stores health 0; loading such a save respawns the player at the world spawn.
+- **Furnace output slot** can't receive items. Left-click takes the stack (merging into a matching cursor stack), Shift+click sends it to the inventory. The fuel slot only accepts items with a fuel value.
+- **Furnaces placed before a block entity existed** (or picked in Creative) get a fresh block entity when they're first opened.

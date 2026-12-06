@@ -93,6 +93,19 @@ export class World {
     c.modified = true; c.unsaved = true;
   }
 
+  markUnsaved(x: number, z: number): void {
+    const c = this.getChunk(x >> 4, z >> 4);
+    if (c) { c.modified = true; c.unsaved = true; }
+  }
+
+  /** Tick every furnace in loaded chunks (20 Hz). */
+  tickBlockEntities(tick: (be: FurnaceState) => boolean): void {
+    for (const c of this.chunks.values()) {
+      if (c.blockEntities.size === 0) continue;
+      for (const be of c.blockEntities.values()) if (tick(be)) c.unsaved = true;
+    }
+  }
+
   /** Sets a block, handling meshing, lighting and support. Returns false if the chunk isn't loaded. */
   setBlock(x: number, y: number, z: number, id: number): boolean {
     if (y < 0 || y >= WORLD_HEIGHT) return false;
