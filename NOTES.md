@@ -19,3 +19,6 @@ Deviations from and decisions not covered by PLAN.md, with reasons.
 - **After loading** a world, the pointer isn't locked yet (locking needs a user gesture), so the HUD shows "Click to play" until the canvas is clicked.
 - **Pause menu** "Back to Game" closes only once pointer lock actually succeeds. If the browser refuses (the cooldown after Esc), the menu stays open.
 - **Saves are serialised** through a promise chain, so overlapping autosave/pause/quit saves never interleave.
+- **Column sky pass** carries sky 15 straight down through *every* non-opaque block with `lightFilter 0` (glass, plants, torches), not just air. Only filtering blocks (leaves, water) stop it at `15 - 1 - filter`. This matches the BFS rule that sky light 15 travels down through non-filtering cells without loss.
+- **First light** of a chunk runs two floods. The first lights the chunk itself, using its neighbours as read-only seeds. The second pushes the chunk's light into neighbours that are already lit, because they were lit before this chunk existed. Without the second pass, torch light from saved chunks would be cut off at chunk borders. Chunks whose border cells changed get their meshed neighbours remeshed.
+- **Relight** after an edit (3×3 writable chunks plus a read-only ring) only scans up to the region's max height + 2, which keeps the cost at about 2–5 ms per edit.
