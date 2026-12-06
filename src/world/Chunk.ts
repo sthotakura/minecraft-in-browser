@@ -11,7 +11,10 @@ export class Chunk {
   dirtyMesh = true;
   /** Remesh this frame, bypassing the budget (player edits). */
   urgentMesh = false;
+  /** Differs from the generated terrain (edited by the player), so it must be saved. */
   modified = false;
+  /** Changed since it was last written to IndexedDB. */
+  unsaved = false;
   /** Owned by the renderer side (three.js meshes); typed loosely to keep this module WebGL-free. */
   meshOpaque: unknown = null;
   meshTranslucent: unknown = null;
