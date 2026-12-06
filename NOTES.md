@@ -22,3 +22,9 @@ Deviations from and decisions not covered by PLAN.md, with reasons.
 - **Column sky pass** carries sky 15 straight down through *every* non-opaque block with `lightFilter 0` (glass, plants, torches), not just air. Only filtering blocks (leaves, water) stop it at `15 - 1 - filter`. This matches the BFS rule that sky light 15 travels down through non-filtering cells without loss.
 - **First light** of a chunk runs two floods. The first lights the chunk itself, using its neighbours as read-only seeds. The second pushes the chunk's light into neighbours that are already lit, because they were lit before this chunk existed. Without the second pass, torch light from saved chunks would be cut off at chunk borders. Chunks whose border cells changed get their meshed neighbours remeshed.
 - **Relight** after an edit (3×3 writable chunks plus a read-only ring) only scans up to the region's max height + 2, which keeps the cost at about 2–5 ms per edit.
+- **Drowning and void damage** bypass the 0.5 s hit invulnerability, so their rates (2/s and 4/s) are exact.
+- **Tool durability** drops by 1 when a block with hardness > 0 is broken with any tool held (not for instant-break blocks).
+- **Break progress** uses the `crack_0..7` atlas tiles on a slightly larger box, not the plain dark box.
+- **Creative inventory** shows the palette plus the hotbar (as specified). Clicking the palette while holding a stack deletes the held stack. Right-click takes 1, Shift+click sends a full stack to the inventory.
+- **Dropped items** from Q, a closed screen's overflow, or death have a longer pickup delay (1.5–2 s) so they don't bounce straight back into the inventory.
+- **Saving while dead** stores health 0; loading such a save respawns the player at the world spawn.

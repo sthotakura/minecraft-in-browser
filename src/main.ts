@@ -89,6 +89,8 @@ class App {
       onProgress: (f) => this.menus.setProgress(f),
       onReady: () => { this.menus.hide(); },
       onAutosave: () => void this.save(),
+      onDeath: () => this.showDeath(),
+      releasePointer: () => { if (this.input.locked) { this.expectingUnlock = true; this.input.exitLock(); } },
     });
     game.world.savedChunks = chunks;
     this.game = game;
@@ -120,6 +122,17 @@ class App {
       onQuit: () => void this.quit(),
     });
     void this.save();
+  }
+
+  showDeath(): void {
+    const g = this.game;
+    if (!g) return;
+    g.paused = true;
+    if (this.input.locked) { this.expectingUnlock = true; this.input.exitLock(); }
+    this.menus.showDeath({
+      onRespawn: () => { g.respawn(); this.menus.hide(); g.paused = false; void this.input.requestLock(); },
+      onQuit: () => void this.quit(),
+    });
   }
 
   save(): Promise<void> {
