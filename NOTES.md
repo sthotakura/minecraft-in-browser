@@ -30,3 +30,7 @@ Deviations from and decisions not covered by PLAN.md, with reasons.
 - **Saving while dead** stores health 0; loading such a save respawns the player at the world spawn.
 - **Furnace output slot** can't receive items. Left-click takes the stack (merging into a matching cursor stack), Shift+click sends it to the inventory. The fuel slot only accepts items with a fuel value.
 - **Furnaces placed before a block entity existed** (or picked in Creative) get a fresh block entity when they're first opened.
+- **Grazers** sometimes spawn in pairs (40%), still under the cap of 8 passives.
+- **Lurker spawn cell** must be air with 2 more air cells above it (3 tall, as written) and a solid floor.
+- **Mob knockback** temporarily overrides AI steering (for 0.15 s) so the hit is visible. Mobs float upward in water. They jump when blocked while walking on the ground.
+- **Attacking:** clicking a mob during the 0.4 s attack cooldown is swallowed, so it doesn't break the block behind the mob.

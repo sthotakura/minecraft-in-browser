@@ -15,7 +15,8 @@ import type { Settings } from './settings';
 import type { WorldMeta } from './save/types';
 import { B } from './world/ids';
 import { BLOCKS, BlockDef } from './world/blocks';
-import { ITEMS, Slot } from './world/items';
+import { ITEMS, Slot, attackDamage } from './world/items';
+import type { Mob } from './entities/Mob';
 import { EntityManager } from './entities/EntityManager';
 import { breakTime, canHarvest } from './gameplay/mining';
 import { SurvivalTimers, applyDamage, eatFood, tickSurvival } from './gameplay/survival';
@@ -132,7 +133,23 @@ export class Game {
     for (const s of stacks) this.entities.spawnItem(s.id, s.count, p[0], p[1] + 0.5, p[2], undefined, s.durability, 1.5);
   }
 
-  tryAttack(): boolean { return false; }
+  private attackCooldown = 0;
+
+  /** Left click: attack the nearest mob if it's closer than the targeted block. */
+  tryAttack(): boolean {
+    const p = this.player;
+    const hit = this.entities.raycastMob(p.eyePos(), p.lookDir(), 3.5);
+    if (!hit) return false;
+    const blockDist = this.controller.target?.dist ?? Infinity;
+    if (blockDist < hit.dist) return false;
+    if (this.attackCooldown > 0) return true;
+    this.attackCooldown = 0.4;
+    const held = p.heldSlot();
+    if (hit.mob.hurt(attackDamage(held?.id), p.pos[0], p.pos[2], this) && held && held.durability !== undefined) this.damageHeldTool();
+    return true;
+  }
+
+  onMobHurt(_m: Mob): void { /* sound (polish) */ }
 
   heldTool(): { type: BlockDef['tool']; tier: number } | null {
     const s = this.player.heldSlot();
@@ -196,12 +213,17 @@ export class Game {
     }
   }
 
-  entityBlocksPlacement(_x: number, _y: number, _z: number): boolean { return false; }
+  entityBlocksPlacement(x: number, y: number, z: number): boolean { return this.entities.mobInBlock(x, y, z); }
 
-  damagePlayer(amount: number, kind: string): void {
+  damagePlayer(amount: number, kind: string, from?: [number, number]): void {
     const p = this.player;
     const ignoreInvuln = kind === 'drown' || kind === 'void';
     if (!applyDamage(p, amount, ignoreInvuln)) return;
+    if (from) {
+      const dx = p.pos[0] - from[0], dz = p.pos[2] - from[1];
+      const l = Math.hypot(dx, dz) || 1;
+      p.body.vel[0] = (dx / l) * 5; p.body.vel[2] = (dz / l) * 5; p.body.vel[1] = 4;
+    }
     p.hurtTime = 0;
     this.hud.damageFlash();
     this.onHurt();
@@ -243,6 +265,7 @@ export class Game {
 
   // ---------------- loop ----------------
   private fixedUpdate(dt: number): void {
+    if (this.attackCooldown > 0) this.attackCooldown -= dt;
     this.controller.fixedUpdate(dt);
     this.entities.fixedUpdate(dt);
   }
