@@ -12,3 +12,6 @@ Deviations from and decisions not covered by PLAN.md, with reasons.
 - **Cave noise** is always sampled on a 4-block grid and interpolated trilinearly (the Section 7.6 optimisation). The grid points are in world coordinates, so the result stays order-independent.
 - **Plants:** red flower if hash < 0.006, else yellow if < 0.012 (any grass), else tall grass if < 0.12 (plains/forest only).
 - **Chunk.unsaved** flag (in addition to `modified`) tracks changes since the last DB write, so autosave only writes chunks that changed.
+- **Discrete input** (clicks, key toggles, double-taps, wheel) is handled once per rendered frame in `PlayerController.preFrame`, not in the fixed step. One-shot events would otherwise be lost on frames that run 0 fixed steps (high refresh rate) or applied several times.
+- **Sneaking** shrinks the player AABB to `PLAYER_SNEAK_HEIGHT` (1.5). Standing back up only happens when there's headroom.
+- **Water exit boost** (`vel.y = 6` when in water, against a wall, holding Space) has a 0.5 s cooldown.
